@@ -13,8 +13,15 @@ export type AktionsErgebnis = { ok: true } | { ok: false; meldung: string };
 
 const NUMMER_VERGEBEN = "Diese Projektnummer ist bereits vergeben.";
 
-/** Creates a project (id omitted) or updates an existing one. Duplicating = creating with prefilled data. */
-export async function projektSpeichern(daten: ProjektFormDaten, id?: string): Promise<SpeicherErgebnis> {
+/**
+ * Creates a project (id omitted) or updates an existing one. Duplicating = creating with prefilled data;
+ * kopieVon then also copies the values edited directly on the project page (sections with art "direkt").
+ */
+export async function projektSpeichern(
+  daten: ProjektFormDaten,
+  id?: string,
+  kopieVon?: string,
+): Promise<SpeicherErgebnis> {
   const s = holeStruktur();
   if (!s.ok) return { ok: false, fehler: {}, meldung: s.fehler };
 
@@ -51,6 +58,14 @@ export async function projektSpeichern(daten: ProjektFormDaten, id?: string): Pr
           create: { projektId: p.id, itemKey: key, wert: json },
         });
       }
+
+      if (!id && kopieVon) {
+        const direktKeys = s.struktur.filter((a) => a.art === "direkt").flatMap((a) => alleKnoten(a.knoten).map((k) => k.key));
+        const quelle = await tx.eintrag.findMany({ where: { projektId: kopieVon, itemKey: { in: direktKeys } } });
+        if (quelle.length > 0) {
+          await tx.eintrag.createMany({ data: quelle.map((q) => ({ projektId: p.id, itemKey: q.itemKey, wert: q.wert })) });
+        }
+      }
       return p;
     });
 
@@ -76,12 +91,12 @@ export async function eintragSpeichern(
   if (!s.ok) return { ok: false, meldung: s.fehler };
 
   const bekannt = s.struktur.some((a) => alleKnoten(a.knoten).some((k) => k.key === itemKey));
-  if (!bekannt) return { ok: false, meldung: "Unbekannter Checklistenpunkt." };
+  if (!bekannt) return { ok: false, meldung: "Unbekannter Punkt." };
   if (!(STATUS_WERTE as readonly string[]).includes(daten.status)) return { ok: false, meldung: "Ungültiger Status." };
   if (daten.datum && !istIsoDatum(daten.datum)) return { ok: false, meldung: "Ungültiges Datum." };
 
   const wert = daten.wert === null || daten.wert === undefined ? null : JSON.stringify(daten.wert);
-  if ((wert?.length ?? 0) > 5000 || (daten.notiz?.length ?? 0) > 5000) {
+  if ((wert?.length ?? 0) > 50000 || (daten.notiz?.length ?? 0) > 5000) {
     return { ok: false, meldung: "Der Eintrag ist zu lang." };
   }
 

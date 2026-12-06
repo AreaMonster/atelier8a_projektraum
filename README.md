@@ -64,14 +64,17 @@ Status und Protokoll: `systemctl status projektraum` bzw. `journalctl -u projekt
 ## Bedienung
 
 - **Startseite**: alle Projekte, sortiert nach Projektnummer. Ein Klick auf eine Spaltenüberschrift sortiert um, das Suchfeld filtert über alle Spalten.
-- **Neues Projekt erfassen**: Stammdaten, Raumprogramm und Eckdaten Baureglement. Die Projektnummer ist Pflicht und muss eindeutig sein.
-- **Projektansicht**: aufklappbare Abschnitte pro Phase mit Fortschrittsbalken. Jeder Punkt hat den Status *offen*, *erledigt* oder *nicht relevant* sowie optional Datum und Notiz. Änderungen werden sofort automatisch gespeichert.
+- **Neues Projekt erfassen**: Stammdaten, Raumprogramm (Räume mit Geschoss und Fläche, Total pro Geschoss) und Eckdaten Baureglement. Die Projektnummer ist Pflicht und muss eindeutig sein.
+- **Projektgrundlagen und Nutzungsvereinbarung** (Grundbucheinträge, Gebäudeart, Ausbauwünsche, Wärmeerzeugung, Eigenstromerzeugung, Nutzungs- und Schutzziele usw.) werden direkt in der Projektansicht ausgefüllt und automatisch gespeichert.
+- **Projektansicht**: aufklappbare Abschnitte pro Phase (Projekt, Bauprojekt, Ausführung, Bauleitung) mit Fortschrittsbalken. Jeder Punkt hat den Status *offen*, *erledigt* oder *nicht relevant* sowie optional Datum und Notiz. Änderungen werden sofort automatisch gespeichert.
   - Wird bei einem ja/nein-Punkt «ja» oder bei einem Datumspunkt ein Datum erfasst, wird der Status automatisch auf *erledigt* gesetzt (kann zurückgesetzt werden).
   - Überschriften wie «Baugesuch» oder «Fachplaner» haben keinen eigenen Status – er ergibt sich aus den Unterpunkten.
   - Fortschritt = erledigte ÷ relevante Punkte (nicht relevante Punkte zählen nicht).
   - «Aktuelle Phase» ist die erste Phase, die noch nicht vollständig erledigt ist.
+  - Einige Punkte hängen von einer Angabe ab und erscheinen nur, wenn sie passen – z. B. Lärmschutznachweis nur bei Luft-Wasser-Wärmepumpe, Bohrgesuch nur bei Sole-Wasser-Wärmepumpe. Solange noch nichts gewählt ist, werden beide angezeigt. Ausgeblendete Punkte zählen nicht zum Fortschritt.
+  - Listen wie die «Auflagen» in der Bauleitung lassen sich beliebig ergänzen; jeder Eintrag hat einen eigenen Status.
 - **Bearbeiten**: Stammdaten, Raumprogramm und Eckdaten ändern.
-- **Duplizieren**: übernimmt Stammdaten, Raumprogramm und Eckdaten in ein neues Projekt (neue Projektnummer nötig); die Checklisten starten neu.
+- **Duplizieren**: übernimmt Stammdaten, Raumprogramm, Projektgrundlagen, Nutzungsvereinbarung und Eckdaten in ein neues Projekt (neue Projektnummer nötig); die Checklisten starten neu.
 - **Archivieren**: blendet das Projekt aus der Liste aus («Archivierte anzeigen» blendet es wieder ein). Erst archivierte Projekte können – nach Bestätigung – endgültig gelöscht werden.
 - **Druckansicht / PDF**: Projektblatt mit allen Daten; im Druckdialog «Als PDF speichern» wählen.
 
@@ -79,7 +82,9 @@ Datumsangaben werden als TT.MM.JJJJ eingegeben (auch Kurzformen wie `4.11.26`), 
 
 ## Checklisten anpassen
 
-Die gesamte Struktur der Eckdaten und Phasen steht in **`config/checkliste.json`** und kann ohne Programmierung angepasst werden. Änderungen sind nach einem Neuladen der Seite sichtbar.
+Die gesamte Struktur der Projektgrundlagen, Nutzungsvereinbarung, Eckdaten und Phasen steht in **`config/checkliste.json`** und kann ohne Programmierung angepasst werden. Änderungen sind nach einem Neuladen der Seite sichtbar.
+
+Jeder Abschnitt hat eine **art**: `phase` (Checkliste mit Status, zählt zum Fortschritt), `formular` (Angaben im Formular «Bearbeiten», z. B. Eckdaten) oder `direkt` (Angaben direkt in der Projektansicht).
 
 ```json
 { "key": "af.ap_elektro", "label": "Elektropläne 1:50" }
@@ -87,10 +92,14 @@ Die gesamte Struktur der Eckdaten und Phasen steht in **`config/checkliste.json`
 
 - **label** – angezeigter Text, darf jederzeit geändert werden.
 - **key** – eindeutige ID. Nie ändern oder wiederverwenden: daran hängen die gespeicherten Daten.
-- **typ** – `checkliste` (Standard), `janein`, `text`, `zahl`, `m`, `m3`, `chf`, `datum`, `datumsbereich`, `fachplaner`.
+- **typ** – `checkliste` (Standard), `janein`, `text`, `textlang` (mehrzeilig), `zahl`, `m`, `m3`, `chf`, `datum`, `datumsbereich`, `fachplaner`, `auswahl`, `liste`.
+- **optionen** – Auswahlmöglichkeiten bei `auswahl`, z. B. `["Flachdach", "Schrägdach"]`. Mit **andere: true** kann zusätzlich frei Text eingegeben werden. Gespeichert wird der Text der Option.
+- **hinzufuegen** – Beschriftung des Knopfs bei `liste`, z. B. `"Auflage hinzufügen"`.
+- **wenn** – Punkt nur anzeigen, wenn ein anderer Punkt einen bestimmten Wert hat, z. B. `"wenn": { "key": "gl.dachform", "ist": "Flachdach" }`. Wird eine Option umbenannt, muss auch der Wert hier angepasst werden.
+- **hinweis** – erklärender Text unter dem Punkt.
 - **children** – Unterpunkte. Die Nummerierung (1., a., i., 1.) wird automatisch aus der Reihenfolge berechnet.
 - **gruppe: true** – reine Überschrift, Status ergibt sich aus den Unterpunkten.
-- **nummeriert: false** – Punkt ohne Nummer (z. B. Budget).
+- **nummeriert: false** – Punkt ohne Nummer (z. B. Budget). Ausgeblendete Punkte hinterlassen keine Lücke in der Nummerierung.
 
 Neue Punkte erscheinen in allen bestehenden Projekten als *offen*. Entfernte Punkte werden ausgeblendet, ihre Daten bleiben in der Datenbank erhalten. Ist die Datei fehlerhaft (z. B. ein Komma zu viel oder ein doppelter key), zeigt die App eine Fehlermeldung mit der betroffenen Stelle an.
 

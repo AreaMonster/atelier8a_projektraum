@@ -9,6 +9,7 @@ type E = { key: string; status?: Status; datum?: string; notiz?: string; wert?: 
 
 const e = (key: string, status: Status = "erledigt", extra: Omit<E, "key" | "status"> = {}): E => ({ key, status, ...extra });
 const w = (key: string, wert: unknown): E => ({ key, wert });
+type Raum = [geschoss: string, bezeichnung: string, flaecheM2: number];
 
 const projekte = [
   {
@@ -25,16 +26,16 @@ const projekte = [
       objektart: "Neubau",
     },
     raeume: [
-      ["Wohnen/Essen/Küche", 54.5],
-      ["Zimmer Eltern", 16],
-      ["Zimmer Kind 1", 12.5],
-      ["Zimmer Kind 2", 12.5],
-      ["Büro", 10],
-      ["Bad", 8.2],
-      ["Dusche/WC", 4.6],
-      ["Reduit", 3.5],
-      ["Keller/Technik", 22],
-    ] as [string, number][],
+      ["UG", "Keller/Technik", 22],
+      ["EG", "Wohnen/Essen/Küche", 54.5],
+      ["EG", "Büro", 10],
+      ["EG", "Dusche/WC", 4.6],
+      ["EG", "Reduit", 3.5],
+      ["OG", "Zimmer Eltern", 16],
+      ["OG", "Zimmer Kind 1", 12.5],
+      ["OG", "Zimmer Kind 2", 12.5],
+      ["OG", "Bad", 8.2],
+    ] as Raum[],
     eintraege: [
       w("eck.bauzone", "W2 – Wohnzone 2 Geschosse"),
       w("eck.vollgeschosse", 2),
@@ -48,6 +49,28 @@ const projekte = [
       w("eck.max_tiefe", 14),
       w("eck.budget", 1250000),
       w("eck.zeitrahmen", { von: "2024-09-01", bis: "2026-12-31" }),
+      // Projektgrundlagen
+      w("gl.grundbuch", "Grundbuch Meilen, Blatt 4127\nDienstbarkeit: Fuss- und Fahrwegrecht zugunsten Parzelle 4128"),
+      w("gl.dachform", "Schrägdach"),
+      w("gl.fenster", "Holz-Metall, 3-fach verglast"),
+      w("gl.stil", "modern"),
+      w("gl.wohnkueche", true),
+      w("gl.reduit", true),
+      w("gl.cheminee", "Schwedenofen"),
+      w("gl.fensterart", "Hebeschiebetüre zur Terrasse"),
+      w("gl.verschattung", "Rafflamellenstoren"),
+      w("gl.weitere_wuensche", [
+        { id: "w1", text: "Ankleide beim Elternzimmer" },
+        { id: "w2", text: "Gedeckter Veloabstellplatz" },
+      ]),
+      w("gl.waermeerzeugung", "Luft-Wasser-Wärmepumpe"),
+      w("gl.pv_umfang", "Maximale Belegung"),
+      w("gl.pv_speicher", true),
+      w("gl.pv_schraegdach", "Indachanlage"),
+      // Nutzungsvereinbarung
+      w("nv.nutzungsziele", "Einfamilienhaus für vier Personen, Büro im EG als Arbeitsplatz zu Hause.\nSpätere Einliegerwohnung im UG soll möglich bleiben."),
+      w("nv.schutzziele", "Absturzsicherung Treppe und Galerie gemäss SIA 358. Einbruchschutz RC2 für Fenster und Türen im EG."),
+      w("nv.nutzungsdauer", "Tragwerk 80 Jahre, Gebäudehülle/Dach 30 Jahre, Haustechnik 20 Jahre."),
       // Phase Projekt
       e("pr.dossier", "erledigt", { wert: true, datum: "2024-10-14" }),
       e("pr.az_bmz", "erledigt", { wert: "AZ 0.38 (zulässig 0.40)" }),
@@ -66,6 +89,7 @@ const projekte = [
       e("bp.bg_gn"),
       e("bp.bg_objektschutz", "nicht_relevant"),
       e("bp.bg_sr_ersatzgesuch"),
+      e("bp.bg_laermschutz", "erledigt", { notiz: "Aussengerät Nordseite, Abstand zur Parzellengrenze 6 m" }),
       e("bp.bg_energienachweis", "erledigt", { wert: true }),
       e("bp.bg_konstruktionsaufbauten"),
       e("bp.bg_schutzraumgesuch", "nicht_relevant"),
@@ -74,6 +98,7 @@ const projekte = [
       e("bp.bg_entsorgungskonzept"),
       e("bp.bg_situation"),
       e("bp.bg_situation_beglaubigt", "erledigt", { wert: true, datum: "2025-01-28" }),
+      e("bp.bg_sichtfreihaltung"),
       e("bp.bg_grundrisse"),
       e("bp.bg_fassaden"),
       e("bp.bg_kanalisation"),
@@ -88,6 +113,16 @@ const projekte = [
       e("af.bauphysiker", "erledigt", { wert: { firma: "Bauphysik Studer GmbH", kontakt: "info@example.com" } }),
       e("af.heizungsplaner", "offen", { wert: { firma: "Lüthi Haustechnik AG", kontakt: "" } }),
       e("af.baubeschrieb_bkp", "offen", { notiz: "Entwurf BKP 2–4 in Arbeit" }),
+      e("af.wl_wasser", "erledigt", { wert: true, datum: "2025-08-12" }),
+      e("af.wl_strom", "erledigt", { wert: true }),
+      e("af.wl_swisscom", "offen"),
+      // Bauleitung
+      e("bl.installationsplan", "erledigt"),
+      e("bl.auflagen_erfuellt", "offen", { wert: false }),
+      w("bl.auflagen", [
+        { id: "a1", text: "Baumschutz Nussbaum Nordseite", status: "erledigt", datum: "2025-10-02", notiz: null },
+        { id: "a2", text: "Bemusterung Fassadenfarbe mit Gemeinde", status: "offen", datum: null, notiz: "Termin vereinbaren" },
+      ]),
       e("af.besprechung_bh", "erledigt", { wert: "2025-09-16" }),
       e("af.ap_grundrisse"),
       e("af.ap_aushub"),
@@ -107,13 +142,13 @@ const projekte = [
       objektart: "Umbau",
     },
     raeume: [
-      ["Wohnen", 38],
-      ["Küche", 14.5],
-      ["Zimmer 1", 15],
-      ["Zimmer 2", 13],
-      ["Bad", 7.5],
-      ["Atelier (ehem. Tenn)", 46],
-    ] as [string, number][],
+      ["EG", "Wohnen", 38],
+      ["EG", "Küche", 14.5],
+      ["EG", "Atelier (ehem. Tenn)", 46],
+      ["OG", "Zimmer 1", 15],
+      ["OG", "Zimmer 2", 13],
+      ["OG", "Bad", 7.5],
+    ] as Raum[],
     eintraege: [
       w("eck.bauzone", "K – Kernzone Hinterdorf"),
       w("eck.vollgeschosse", 2),
@@ -125,6 +160,15 @@ const projekte = [
       w("eck.max_tiefe", 16),
       w("eck.budget", 680000),
       w("eck.zeitrahmen", { von: "2025-03-01", bis: "2026-10-31" }),
+      w("gl.grundbuch", "Grundbuch Bauma, Blatt 872\nAnmerkung: Ortsbildschutz (kommunales Inventar)"),
+      w("gl.dachform", "Schrägdach"),
+      w("gl.stil", "traditionell, ortsbildgerecht"),
+      w("gl.wohnkueche", true),
+      w("gl.cheminee", "Cheminee"),
+      w("gl.waermeerzeugung", "Sole-Wasser-Wärmepumpe (Erdsonde)"),
+      w("gl.pv_umfang", "Mindestanforderung Energiegesetz"),
+      w("gl.pv_schraegdach", "Indachanlage"),
+      w("nv.rahmenbedingungen", "Kernzone mit Ortsbildschutz, Gestaltung in Absprache mit der Denkmalpflege."),
       e("pr.dossier", "erledigt", { wert: true }),
       e("pr.az_bmz", "nicht_relevant", { notiz: "Kernzone: keine AZ, Volumen bleibt bestehen" }),
       e("pr.sia116", "erledigt", { wert: 1620 }),
@@ -141,6 +185,7 @@ const projekte = [
       e("bp.bg_gn", "erledigt"),
       e("bp.bg_objektschutz", "nicht_relevant"),
       e("bp.bg_sr_ersatzgesuch", "nicht_relevant"),
+      e("bp.bg_bohrgesuch", "offen", { notiz: "Gewässerschutzkarte prüfen" }),
       e("bp.bg_energienachweis", "offen", { wert: false }),
       e("bp.bg_schutzraumgesuch", "nicht_relevant"),
       e("bp.bg_bauingenieur", "nicht_relevant"),
@@ -166,10 +211,10 @@ const projekte = [
       objektart: "Anbau",
     },
     raeume: [
-      ["Wohnung 2.5 Zi. EG", 62],
-      ["Wohnung 2.5 Zi. OG", 62],
-      ["Velo-/Kinderwagenraum", 18],
-    ] as [string, number][],
+      ["UG", "Velo-/Kinderwagenraum", 18],
+      ["EG", "Wohnung 2.5 Zi.", 62],
+      ["OG", "Wohnung 2.5 Zi.", 62],
+    ] as Raum[],
     eintraege: [
       w("eck.bauzone", "W3 – Wohnzone 3 Geschosse"),
       w("eck.vollgeschosse", 3),
@@ -183,6 +228,9 @@ const projekte = [
       w("eck.max_tiefe", 16),
       w("eck.budget", 1850000),
       w("eck.zeitrahmen", { von: "2025-10-01", bis: null }),
+      w("gl.dachform", "Flachdach"),
+      w("gl.reduit", false),
+      w("gl.pv_flachdach", "Extensivbegrünung"),
       e("pr.dossier", "erledigt", { wert: true }),
       e("pr.az_bmz", "offen", { wert: "AZ bestehend 0.62, zulässig 0.70" }),
       e("pr.sia116", "offen"),
@@ -200,7 +248,9 @@ async function main() {
     await prisma.projekt.create({
       data: {
         ...projekt,
-        raeume: { create: raeume.map(([bezeichnung, flaecheM2], sortierung) => ({ bezeichnung, flaecheM2, sortierung })) },
+        raeume: {
+          create: raeume.map(([geschoss, bezeichnung, flaecheM2], sortierung) => ({ geschoss, bezeichnung, flaecheM2, sortierung })),
+        },
         eintraege: {
           create: eintraege.map((x) => ({
             itemKey: x.key,

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { projektSpeichern } from "@/lib/actions";
 import { EINHEIT, formatFlaeche, parseZahl } from "@/lib/format";
-import { OBJEKTARTEN, type Abschnitt, type Datumsbereich, type Fachplaner, type Knoten } from "@/lib/struktur";
+import { GESCHOSSE, OBJEKTARTEN, type Abschnitt, type Datumsbereich, type Fachplaner, type Knoten } from "@/lib/struktur";
 import type { Fehler, FormWert, ProjektFormDaten } from "@/lib/validierung";
 import { DatumFeld, EinheitEingabe, JaNeinAuswahl } from "./Felder";
 
@@ -22,12 +22,15 @@ export function ProjektFormular({
   initial,
   eckdatenAbschnitte,
   projektId,
+  kopieVon,
   abbrechenHref,
 }: {
   modus: Modus;
   initial: ProjektFormDaten;
   eckdatenAbschnitte: Abschnitt[];
   projektId?: string;
+  /** When duplicating: the source project, whose directly edited values are copied too. */
+  kopieVon?: string;
   abbrechenHref: string;
 }) {
   const router = useRouter();
@@ -44,7 +47,7 @@ export function ProjektFormular({
     setDaten((d) => ({ ...d, eckdaten: { ...d.eckdaten, [key]: wert } }));
   }
 
-  function setzeRaum(i: number, feld: "bezeichnung" | "flaeche", wert: string) {
+  function setzeRaum(i: number, feld: "geschoss" | "bezeichnung" | "flaeche", wert: string) {
     setDaten((d) => ({ ...d, raeume: d.raeume.map((r, j) => (j === i ? { ...r, [feld]: wert } : r)) }));
   }
 
@@ -52,7 +55,11 @@ export function ProjektFormular({
     e.preventDefault();
     setSpeichert(true);
     setMeldung(null);
-    const r = await projektSpeichern(daten, modus === "bearbeiten" ? projektId : undefined);
+    const r = await projektSpeichern(
+      daten,
+      modus === "bearbeiten" ? projektId : undefined,
+      modus === "duplizieren" ? kopieVon : undefined,
+    );
     if (r.ok) {
       router.push(`/projekte/${r.id}`);
       router.refresh();
@@ -140,8 +147,23 @@ export function ProjektFormular({
         <legend>Raumprogramm</legend>
         <div>
           {daten.raeume.length === 0 && <p className="leise">Noch keine Räume erfasst.</p>}
+          <datalist id="geschosse">
+            {GESCHOSSE.map((g) => (
+              <option key={g} value={g} />
+            ))}
+          </datalist>
           {daten.raeume.map((r, i) => (
             <div className="raum-zeile" key={i}>
+              <div>
+                <input
+                  type="text"
+                  list="geschosse"
+                  aria-label={`Geschoss Raum ${i + 1}`}
+                  placeholder="Geschoss"
+                  value={r.geschoss}
+                  onChange={(e) => setzeRaum(i, "geschoss", e.target.value)}
+                />
+              </div>
               <div>
                 <input
                   type="text"
@@ -180,7 +202,10 @@ export function ProjektFormular({
             <button
               type="button"
               className="btn"
-              onClick={() => setze("raeume", [...daten.raeume, { bezeichnung: "", flaeche: "" }])}
+              onClick={() =>
+                // A new room starts on the same floor as the previous one.
+                setze("raeume", [...daten.raeume, { geschoss: daten.raeume.at(-1)?.geschoss ?? "", bezeichnung: "", flaeche: "" }])
+              }
             >
               + Raum hinzufügen
             </button>

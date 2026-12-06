@@ -22,7 +22,7 @@ export default function NeuesProjekt() {
       <ProjektFormular
         modus="neu"
         initial={leereFormDaten()}
-        eckdatenAbschnitte={s.struktur.filter((a) => !a.phase)}
+        eckdatenAbschnitte={s.struktur.filter((a) => a.art === "formular")}
         abbrechenHref="/"
       />
     </>

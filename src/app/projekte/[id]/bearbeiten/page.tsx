@@ -27,7 +27,7 @@ export default async function ProjektBearbeiten({ params }: { params: Promise<{ 
         modus="bearbeiten"
         projektId={id}
         initial={formDatenAus(projekt, s.struktur)}
-        eckdatenAbschnitte={s.struktur.filter((a) => !a.phase)}
+        eckdatenAbschnitte={s.struktur.filter((a) => a.art === "formular")}
         abbrechenHref={`/projekte/${id}`}
       />
     </>

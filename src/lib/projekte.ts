@@ -119,7 +119,11 @@ export function formDatenAus(p: ProjektMitDaten, struktur: Abschnitt[]): Projekt
     parzellenNr: p.parzellenNr,
     objektadresse: p.objektadresse,
     objektart: p.objektart,
-    raeume: p.raeume.map((r) => ({ bezeichnung: r.bezeichnung, flaeche: zahlFuerEingabe(r.flaecheM2) })),
+    raeume: p.raeume.map((r) => ({
+      geschoss: r.geschoss,
+      bezeichnung: r.bezeichnung,
+      flaeche: zahlFuerEingabe(r.flaecheM2),
+    })),
     eckdaten,
   };
 }

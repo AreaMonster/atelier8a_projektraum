@@ -127,6 +127,8 @@ export function wertAlsText(typ: ItemTyp, wert: unknown): string {
       const f = wert as Fachplaner;
       return [f.firma, f.kontakt].filter(Boolean).join(" · ");
     }
+    case "liste":
+      return Array.isArray(wert) ? wert.map((e: { text?: string }) => e.text ?? "").filter(Boolean).join(", ") : "";
     default:
       return typeof wert === "string" ? wert : "";
   }

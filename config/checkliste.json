@@ -1,18 +1,127 @@
 {
   "_hinweis": [
-    "Struktur der Eckdaten und Phasen des Projektraums.",
+    "Struktur der Projektangaben, Eckdaten und Phasen des Projektraums.",
+    "art (pro Abschnitt): phase = Checkliste mit Status | formular = Angaben im Formular «Bearbeiten» | direkt = Angaben direkt in der Projektansicht.",
     "label: darf jederzeit geändert werden.",
     "key: eindeutige ID, NIE ändern oder wiederverwenden – daran hängen die gespeicherten Daten.",
-    "typ: checkliste (Standard), janein, text, zahl, m, m3, chf, datum, datumsbereich, fachplaner.",
+    "typ: checkliste (Standard), janein, text, textlang, zahl, m, m3, chf, datum, datumsbereich, fachplaner, auswahl, liste.",
+    "auswahl: braucht «optionen»; «andere»: true erlaubt zusätzlich eine freie Eingabe. Gespeichert wird der Text der Option – beim Umbenennen einer Option auch «wenn»-Bedingungen anpassen.",
+    "liste: beliebig viele Einträge; «hinzufuegen» = Beschriftung des Knopfs. In Phasen hat jeder Eintrag Status, Datum und Notiz.",
+    "wenn: { key, ist } = Punkt nur anzeigen, wenn der Punkt «key» einen der Werte «ist» hat (solange dort nichts gewählt ist, wird er angezeigt).",
+    "hinweis: erklärender Text unter dem Punkt.",
     "gruppe: true = reine Überschrift, der Status ergibt sich aus den Unterpunkten.",
     "nummeriert: false = Punkt erscheint ohne Nummer.",
-    "Die Nummerierung (1., a., i., 1.) wird automatisch aus der Reihenfolge berechnet."
+    "Die Nummerierung (1., a., i., 1.) wird automatisch aus der Reihenfolge berechnet; ausgeblendete Punkte hinterlassen keine Lücke."
   ],
   "abschnitte": [
     {
+      "key": "grundlagen",
+      "titel": "Projektgrundlagen",
+      "art": "direkt",
+      "items": [
+        { "key": "gl.grundbuch", "label": "Grundbucheinträge", "typ": "textlang", "nummeriert": false },
+        {
+          "key": "gl.gebaeudeart", "label": "Gebäudeart", "gruppe": true, "nummeriert": false,
+          "children": [
+            { "key": "gl.dachform", "label": "Dachform", "typ": "auswahl", "optionen": ["Flachdach", "Schrägdach"] },
+            { "key": "gl.fenster", "label": "Fenster", "typ": "text" },
+            { "key": "gl.stil", "label": "Stil", "typ": "text", "hinweis": "z. B. modern" }
+          ]
+        },
+        {
+          "key": "gl.ausbau", "label": "Ausbauwünsche", "gruppe": true, "nummeriert": false,
+          "children": [
+            { "key": "gl.wohnkueche", "label": "Offene Wohnküche", "typ": "janein" },
+            { "key": "gl.reduit", "label": "Reduit", "typ": "janein" },
+            { "key": "gl.cheminee", "label": "Cheminee / Schwedenofen", "typ": "auswahl", "optionen": ["keines", "Cheminee", "Schwedenofen"] },
+            { "key": "gl.fensterart", "label": "Fensterart", "typ": "text" },
+            { "key": "gl.verschattung", "label": "Verschattungsart", "typ": "text" },
+            { "key": "gl.weitere_wuensche", "label": "Weitere Wünsche", "typ": "liste", "hinzufuegen": "Wunsch hinzufügen" }
+          ]
+        },
+        {
+          "key": "gl.waermeerzeugung", "label": "Wärmeerzeugung", "typ": "auswahl", "nummeriert": false, "andere": true,
+          "optionen": ["Luft-Wasser-Wärmepumpe", "Sole-Wasser-Wärmepumpe (Erdsonde)"]
+        },
+        {
+          "key": "gl.eigenstrom", "label": "Eigenstromerzeugung", "gruppe": true, "nummeriert": false,
+          "children": [
+            { "key": "gl.pv_umfang", "label": "Umfang", "typ": "auswahl", "optionen": ["Mindestanforderung Energiegesetz", "Maximale Belegung"] },
+            { "key": "gl.pv_speicher", "label": "Speicher", "typ": "janein" },
+            {
+              "key": "gl.pv_schraegdach", "label": "Indachanlage / Aufdachanlage", "typ": "auswahl",
+              "optionen": ["Indachanlage", "Aufdachanlage"], "wenn": { "key": "gl.dachform", "ist": "Schrägdach" }
+            },
+            {
+              "key": "gl.pv_flachdach", "label": "Kies oder Extensivbegrünung", "typ": "auswahl",
+              "optionen": ["Kies", "Extensivbegrünung"], "wenn": { "key": "gl.dachform", "ist": "Flachdach" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "nutzungsvereinbarung",
+      "titel": "Nutzungsvereinbarung",
+      "art": "direkt",
+      "items": [
+        {
+          "key": "nv.basis", "label": "Projektbasis und allgemeine Ziele", "gruppe": true,
+          "children": [
+            {
+              "key": "nv.nutzungsziele", "label": "Nutzungsziele", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Detaillierter Beschrieb der vorgesehenen Nutzung (z. B. Wohnen, Gewerbe, Lager), der Raumprogramme, der Belegungsdichte sowie künftiger Umnutzungs- oder Erweiterungsoptionen."
+            },
+            {
+              "key": "nv.schutzziele", "label": "Schutzziele", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Anforderungen an die Sicherheit (z. B. Brandschutz, Erdbebensicherheit, Einbruchschutz, Absturzsicherungen) und den Werterhalt des Gebäudes."
+            },
+            {
+              "key": "nv.rahmenbedingungen", "label": "Rahmenbedingungen", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Rechtliche Vorgaben, behördliche Auflagen, Nachbarschaftsverhältnisse sowie geografische und klimatische Einflüsse am Standort."
+            }
+          ]
+        },
+        {
+          "key": "nv.technik", "label": "Technische Anforderungen und Einwirkungen", "gruppe": true,
+          "children": [
+            {
+              "key": "nv.nutzlasten", "label": "Nutzlasten und Beanspruchung", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Festlegung der erwarteten Bodenlasten, Verkehrs- oder Schneelasten, Erschütterungen sowie klimatischer Bedingungen im Innenraum (Temperatur, Luftfeuchtigkeit)."
+            },
+            {
+              "key": "nv.aussergewoehnlich", "label": "Aussergewöhnliche Einwirkungen", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Umgang mit Risiken wie Brand, Explosion, Anprall (z. B. Fahrzeuge in Tiefgaragen), Hochwasser oder Hagel."
+            },
+            {
+              "key": "nv.gebrauchstauglichkeit", "label": "Gebrauchstauglichkeit", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Toleranzen für Verformungen, Schwingungen (z. B. bei Decken), Rissbildung sowie Anforderungen an Schallschutz, Wärmedämmung und Dichtigkeit."
+            }
+          ]
+        },
+        {
+          "key": "nv.lebensdauer", "label": "Lebensdauer und Unterhalt", "gruppe": true,
+          "children": [
+            {
+              "key": "nv.nutzungsdauer", "label": "Geplante Nutzungsdauer", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Festlegung der Lebensdauer für das Gesamtbauwerk sowie für einzelne Bauteile (z. B. Tragwerk 50–100 Jahre, Gebäudehülle/Dach 25 Jahre, Haustechnik 15–20 Jahre)."
+            },
+            {
+              "key": "nv.wartung", "label": "Betrieb und Wartung", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Vorgaben zu Wartungsintervallen, Zugänglichkeit für Unterhaltsarbeiten (z. B. Dachbegehbarkeit für Dritte, Fassadenreinigung) und erforderlichen Dokumentationen (Wartungskonzept, Montageprotokolle)."
+            },
+            {
+              "key": "nv.restrisiken", "label": "Akzeptierte Restrisiken", "typ": "textlang", "nummeriert": false,
+              "hinweis": "Bewusste Abweichungen von Normen (z. B. aus Kosten- oder Denkmalschutzgründen) und die damit verbundenen Konsequenzen für den Bauherrn."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "key": "eckdaten",
       "titel": "Eckdaten Baureglement",
-      "phase": false,
+      "art": "formular",
       "items": [
         { "key": "eck.bauzone", "label": "Bauzone", "typ": "text" },
         { "key": "eck.vollgeschosse", "label": "Anzahl Vollgeschosse", "typ": "zahl" },
@@ -35,7 +144,7 @@
     {
       "key": "projekt",
       "titel": "Projekt",
-      "phase": true,
+      "art": "phase",
       "items": [
         { "key": "pr.dossier", "label": "Projektdossier erstellt", "typ": "janein" },
         { "key": "pr.az_bmz", "label": "AZ-Berechnung / BMZ-Berechnung", "typ": "text" },
@@ -48,7 +157,7 @@
     {
       "key": "bauprojekt",
       "titel": "Bauprojekt",
-      "phase": true,
+      "art": "phase",
       "items": [
         { "key": "bp.architekturvertrag", "label": "Architekturvertrag" },
         {
@@ -77,7 +186,17 @@
                   "key": "bp.bg_zusatzformulare", "label": "Zusatzformulare", "gruppe": true,
                   "children": [
                     { "key": "bp.bg_objektschutz", "label": "Objektschutz" },
-                    { "key": "bp.bg_sr_ersatzgesuch", "label": "Schutzraumersatzbeitragsgesuch" }
+                    { "key": "bp.bg_sr_ersatzgesuch", "label": "Schutzraumersatzbeitragsgesuch" },
+                    {
+                      "key": "bp.bg_laermschutz", "label": "Lärmschutznachweis",
+                      "hinweis": "Bei Wärmeerzeugung mit Luft-Wasser-Wärmepumpe",
+                      "wenn": { "key": "gl.waermeerzeugung", "ist": "Luft-Wasser-Wärmepumpe" }
+                    },
+                    {
+                      "key": "bp.bg_bohrgesuch", "label": "Bohrgesuch",
+                      "hinweis": "Bei Wärmeerzeugung mit Sole-Wasser-Wärmepumpe (Erdsonde)",
+                      "wenn": { "key": "gl.waermeerzeugung", "ist": "Sole-Wasser-Wärmepumpe (Erdsonde)" }
+                    }
                   ]
                 }
               ]
@@ -105,6 +224,7 @@
                     { "key": "bp.bg_situation_beglaubigt", "label": "beglaubigt", "typ": "janein" }
                   ]
                 },
+                { "key": "bp.bg_sichtfreihaltung", "label": "Situationsplan mit Sichtfreihaltebereich" },
                 { "key": "bp.bg_grundrisse", "label": "Grundrisse 1:100" },
                 { "key": "bp.bg_fassaden", "label": "Fassadenpläne 1:100" },
                 {
@@ -126,7 +246,7 @@
     {
       "key": "ausfuehrung",
       "titel": "Ausführung",
-      "phase": true,
+      "art": "phase",
       "items": [
         {
           "key": "af.fachplaner", "label": "Fachplaner", "gruppe": true,
@@ -145,6 +265,14 @@
         },
         { "key": "af.baubeschrieb_bkp", "label": "Baubeschrieb nach BKP" },
         {
+          "key": "af.werkleitungen", "label": "Werkleitungsgesuche", "gruppe": true,
+          "children": [
+            { "key": "af.wl_wasser", "label": "Wasser", "typ": "janein" },
+            { "key": "af.wl_strom", "label": "Strom", "typ": "janein" },
+            { "key": "af.wl_swisscom", "label": "Swisscom", "typ": "janein" }
+          ]
+        },
+        {
           "key": "af.brouillonplaene", "label": "Brouillonpläne",
           "children": [
             { "key": "af.besprechung_bh", "label": "Besprechung Bauherrschaft", "typ": "datum" },
@@ -162,7 +290,25 @@
             { "key": "af.ap_fassaden", "label": "Fassadenpläne 1:100" },
             { "key": "af.ap_details", "label": "Detailpläne 1:20" },
             { "key": "af.ap_sanitaer", "label": "Sanitärpläne 1:20" },
-            { "key": "af.ap_platten", "label": "Plattenpläne 1:20" }
+            { "key": "af.ap_platten", "label": "Plattenpläne 1:20" },
+            { "key": "af.ap_schreiner", "label": "Schreinerpläne 1:20" },
+            { "key": "af.ap_eingangstuere", "label": "Eingangstüre 1:20" },
+            { "key": "af.ap_schlosser", "label": "Schlosserpläne 1:20" }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "bauleitung",
+      "titel": "Bauleitung",
+      "art": "phase",
+      "items": [
+        {
+          "key": "bl.baufreigabe", "label": "Baufreigabe",
+          "children": [
+            { "key": "bl.installationsplan", "label": "Baustelleninstallationsplan" },
+            { "key": "bl.auflagen_erfuellt", "label": "Auflagen gemäss Baubewilligung erfüllt", "typ": "janein" },
+            { "key": "bl.auflagen", "label": "Auflagen", "typ": "liste", "hinzufuegen": "Auflage hinzufügen" }
           ]
         }
       ]

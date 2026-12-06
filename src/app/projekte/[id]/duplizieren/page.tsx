@@ -25,15 +25,16 @@ export default async function ProjektDuplizieren({ params }: { params: Promise<{
         <div>
           <h1>Projekt duplizieren</h1>
           <p className="untertitel">
-            Kopie von {projekt.projektnummer}. Stammdaten, Raumprogramm und Eckdaten werden übernommen,
-            die Checklisten starten neu. Bitte eine neue Projektnummer vergeben.
+            Kopie von {projekt.projektnummer}. Stammdaten, Raumprogramm, Projektgrundlagen, Nutzungsvereinbarung
+            und Eckdaten werden übernommen, die Checklisten starten neu. Bitte eine neue Projektnummer vergeben.
           </p>
         </div>
       </div>
       <ProjektFormular
         modus="duplizieren"
+        kopieVon={id}
         initial={kopie}
-        eckdatenAbschnitte={s.struktur.filter((a) => !a.phase)}
+        eckdatenAbschnitte={s.struktur.filter((a) => a.art === "formular")}
         abbrechenHref={`/projekte/${id}`}
       />
     </>

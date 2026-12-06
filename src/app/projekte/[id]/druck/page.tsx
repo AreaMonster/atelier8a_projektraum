@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { DruckKnopf } from "@/components/DruckKnopf";
 import { KonfigFehler } from "@/components/KonfigFehler";
 import { Logo } from "@/components/Logo";
-import { EckdatenListe, Stammdaten } from "@/components/ProjektDaten";
+import { AngabenAnsicht, EckdatenListe, Stammdaten } from "@/components/ProjektDaten";
 import { holeStruktur } from "@/lib/checkliste";
 import { formatDatum, formatDatumZeit, wertAlsText } from "@/lib/format";
 import { eintraegeAus, ladeProjekt } from "@/lib/projekte";
@@ -14,7 +14,10 @@ import {
   fortschritt,
   gesamtFortschritt,
   gruppenStatus,
+  listenEintraege,
+  nummerFuer,
   phasenTitel,
+  sichtbareKnoten,
   type Eintraege,
   type Knoten,
   type Status,
@@ -61,18 +64,19 @@ export default async function Druckansicht({ params }: { params: Promise<{ id: s
           <Stammdaten p={p} />
         </section>
 
-        {s.struktur
-          .filter((a) => !a.phase)
-          .map((a) => (
-            <section key={a.key} className="druck-abschnitt">
-              <h2>{a.titel}</h2>
-              <EckdatenListe knoten={a.knoten} eintraege={e} />
-            </section>
-          ))}
-
-        {s.struktur
-          .filter((a) => a.phase)
-          .map((a) => {
+        {s.struktur.map((a) => {
+            if (!a.phase) {
+              return (
+                <section key={a.key} className="druck-abschnitt">
+                  <h2>{a.titel}</h2>
+                  {a.art === "direkt" ? (
+                    <AngabenAnsicht knoten={a.knoten} eintraege={e} />
+                  ) : (
+                    <EckdatenListe knoten={a.knoten} eintraege={e} />
+                  )}
+                </section>
+              );
+            }
             const f = fortschritt(a.knoten, e);
             return (
               <section key={a.key} className="druck-abschnitt">
@@ -104,26 +108,48 @@ export default async function Druckansicht({ params }: { params: Promise<{ id: s
   );
 }
 
+const einzug = (tiefe: number) => ({ paddingLeft: `${0.4 + tiefe * 1.6}em` });
+
 function DruckZeilen({ knoten, e }: { knoten: Knoten[]; e: Eintraege }) {
   return (
     <>
-      {knoten.map((k) => {
+      {sichtbareKnoten(knoten, e).map(({ k, nummer }) => {
         const eintrag = e[k.key];
-        const status = k.gruppe ? gruppenStatus(k, e) : (eintrag?.status ?? "offen");
+        const istListe = k.typ === "liste";
+        const ueberschrift = k.gruppe || istListe;
+        const status = ueberschrift ? gruppenStatus(k, e) : (eintrag?.status ?? "offen");
         return (
           <Fragment key={k.key}>
-            <tr className={`${k.gruppe ? "druck-gruppe" : ""} status-${status}`}>
-              <td style={{ paddingLeft: `${0.4 + k.tiefe * 1.6}em` }}>
-                <span className="nr">{k.nummer}</span>
+            <tr className={`${ueberschrift ? "druck-gruppe" : ""} status-${status}`}>
+              <td style={einzug(k.tiefe)}>
+                <span className="nr">{nummer}</span>
                 <span className="druck-label">{k.label}</span>
               </td>
-              <td>{k.gruppe ? "" : wertAlsText(k.typ, eintrag?.wert)}</td>
+              <td>{ueberschrift ? "" : wertAlsText(k.typ, eintrag?.wert)}</td>
               <td className="druck-status">
                 {SYMBOL[status]} {STATUS_LABEL[status]}
               </td>
-              <td>{formatDatum(eintrag?.datum)}</td>
-              <td className="druck-notiz">{eintrag?.notiz}</td>
+              <td>{ueberschrift ? "" : formatDatum(eintrag?.datum)}</td>
+              <td className="druck-notiz">{ueberschrift ? "" : eintrag?.notiz}</td>
             </tr>
+            {istListe &&
+              listenEintraege(eintrag?.wert).map((l, i) => {
+                const st = l.status ?? "offen";
+                return (
+                  <tr key={l.id} className={`status-${st}`}>
+                    <td style={einzug(k.tiefe + 1)}>
+                      <span className="nr">{nummerFuer(i + 1, k.ebene + 1)}</span>
+                      <span className="druck-label">{l.text}</span>
+                    </td>
+                    <td />
+                    <td className="druck-status">
+                      {SYMBOL[st]} {STATUS_LABEL[st]}
+                    </td>
+                    <td>{formatDatum(l.datum)}</td>
+                    <td className="druck-notiz">{l.notiz}</td>
+                  </tr>
+                );
+              })}
             <DruckZeilen knoten={k.children} e={e} />
           </Fragment>
         );

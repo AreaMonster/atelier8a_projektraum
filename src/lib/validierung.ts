@@ -8,11 +8,13 @@ import {
   type Datumsbereich,
   type Fachplaner,
   type ItemTyp,
+  type ListenEintrag,
 } from "./struktur";
 
-export type FormWert = string | boolean | Datumsbereich | Fachplaner | null;
+export type FormWert = string | boolean | Datumsbereich | Fachplaner | ListenEintrag[] | null;
 
 export interface RaumEingabe {
+  geschoss: string;
   bezeichnung: string;
   flaeche: string;
 }
@@ -29,7 +31,7 @@ export interface ProjektFormDaten {
   objektadresse: string;
   objektart: string;
   raeume: RaumEingabe[];
-  /** Values of the non-phase sections (Eckdaten Baureglement), keyed by item key. */
+  /** Values of the form sections (art "formular", e.g. Eckdaten Baureglement), keyed by item key. */
   eckdaten: Record<string, FormWert>;
 }
 
@@ -37,22 +39,29 @@ export type Fehler = Record<string, string>;
 
 export interface GeprueftesProjekt {
   projekt: Omit<ProjektFormDaten, "raeume" | "eckdaten">;
-  raeume: { bezeichnung: string; flaecheM2: number | null; sortierung: number }[];
+  raeume: { geschoss: string; bezeichnung: string; flaecheM2: number | null; sortierung: number }[];
   eckdaten: { key: string; wert: unknown }[];
 }
 
 const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+/** Items edited in the project form (sections with art "formular"). */
 export function eckdatenKnoten(struktur: Abschnitt[]) {
-  return struktur.filter((a) => !a.phase).flatMap((a) => alleKnoten(a.knoten));
+  return struktur.filter((a) => a.art === "formular").flatMap((a) => alleKnoten(a.knoten));
 }
 
 /** Converts a form value to the stored value for the given item type. */
 export function wertFuerTyp(typ: ItemTyp, roh: FormWert): { wert: unknown } | { fehler: string } {
   switch (typ) {
-    case "text": {
+    case "text":
+    case "textlang":
+    case "auswahl": {
       const s = typeof roh === "string" ? roh.trim() : "";
       return { wert: s || null };
+    }
+    case "liste": {
+      const eintraege = (Array.isArray(roh) ? roh : []).filter((x) => x.text?.trim());
+      return { wert: eintraege.length > 0 ? eintraege : null };
     }
     case "zahl":
     case "m":
@@ -120,6 +129,7 @@ export function pruefeProjekt(
 
   const raeume: GeprueftesProjekt["raeume"] = [];
   (daten.raeume ?? []).forEach((r, i) => {
+    const geschoss = t(r.geschoss);
     const bezeichnung = t(r.bezeichnung);
     const flaecheText = t(r.flaeche);
     if (!bezeichnung && !flaecheText) return;
@@ -128,7 +138,7 @@ export function pruefeProjekt(
     if (flaeche === undefined || (flaeche !== null && flaeche < 0)) {
       fehler[`raeume.${i}.flaeche`] = "Bitte eine gültige Fläche eingeben.";
     }
-    raeume.push({ bezeichnung, flaecheM2: flaeche ?? null, sortierung: raeume.length });
+    raeume.push({ geschoss, bezeichnung, flaecheM2: flaeche ?? null, sortierung: raeume.length });
   });
 
   const eckdaten: GeprueftesProjekt["eckdaten"] = [];

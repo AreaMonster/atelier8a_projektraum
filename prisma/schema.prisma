@@ -31,6 +31,7 @@ model Raum {
   id          String  @id @default(cuid())
   projektId   String
   projekt     Projekt @relation(fields: [projektId], references: [id], onDelete: Cascade)
+  geschoss    String  @default("") // UG, EG, OG, DG … (frei)
   bezeichnung String
   flaecheM2   Float?
   sortierung  Int

@@ -1,31 +1,52 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 import { eintragSpeichern } from "@/lib/actions";
+import type { ProjektMitDaten } from "@/lib/projekte";
 import {
   aktuellePhase,
+  alleKnoten,
   fortschritt,
   gesamtFortschritt,
   phasenTitel,
+  sichtbar,
   type Abschnitt,
   type EintragDaten,
   type Eintraege,
 } from "@/lib/struktur";
+import { AngabenAbschnitt } from "./Angaben";
 import { ChecklistenListe } from "./ChecklistenItem";
 import { Fortschritt } from "./Fortschritt";
+import { EckdatenListe, Stammdaten } from "./ProjektDaten";
 
-/** Overall progress + collapsible phase checklists with autosave. */
+function istAusgefuellt(wert: unknown): boolean {
+  if (wert === null || wert === undefined || wert === "") return false;
+  return !Array.isArray(wert) || wert.length > 0;
+}
+
+/** Number of filled-in values of a value section, for its collapsed header. */
+function ausgefuellt(a: Abschnitt, e: Eintraege) {
+  const felder = alleKnoten(a.knoten).filter((k) => !k.gruppe && sichtbar(k, e));
+  return { gefuellt: felder.filter((k) => istAusgefuellt(e[k.key]?.wert)).length, gesamt: felder.length };
+}
+
+/**
+ * Overall progress, Stammdaten and all sections in config order: form sections (read-only here),
+ * sections edited directly on the page, and the phase checklists. Everything autosaves.
+ */
 export function ProjektArbeitsbereich({
-  projektId,
+  projekt,
   struktur,
   eintraegeInitial,
-  vorspann,
+  bearbeitenHref,
 }: {
-  projektId: string;
+  projekt: Omit<ProjektMitDaten, "eintraege">;
   struktur: Abschnitt[];
   eintraegeInitial: Eintraege;
-  vorspann: ReactNode;
+  bearbeitenHref: string;
 }) {
+  const projektId = projekt.id;
   const [eintraege, setEintraege] = useState<Eintraege>(eintraegeInitial);
   const [fehler, setFehler] = useState<Record<string, string>>({});
   const [ausstehend, setAusstehend] = useState(0);
@@ -47,7 +68,6 @@ export function ProjektArbeitsbereich({
   }
 
   const gesamt = gesamtFortschritt(struktur, eintraege);
-  const phasen = struktur.filter((a) => a.phase);
   const anzahlFehler = Object.keys(fehler).length;
 
   return (
@@ -76,9 +96,52 @@ export function ProjektArbeitsbereich({
         </div>
       </div>
 
-      {vorspann}
+      <details className="karte">
+        <summary>
+          <h2>Stammdaten</h2>
+        </summary>
+        <div className="karte-inhalt">
+          <Stammdaten p={projekt} />
+          <p className="klein leise" style={{ marginBottom: 0 }}>
+            Änderungen über <Link href={bearbeitenHref}>Bearbeiten</Link>.
+          </p>
+        </div>
+      </details>
 
-      {phasen.map((a) => {
+      {struktur.map((a) => {
+        if (a.art === "formular") {
+          return (
+            <details key={a.key} className="karte">
+              <summary>
+                <h2>{a.titel}</h2>
+              </summary>
+              <div className="karte-inhalt">
+                <EckdatenListe knoten={a.knoten} eintraege={eintraege} />
+                <p className="klein leise" style={{ marginBottom: 0 }}>
+                  Änderungen über <Link href={bearbeitenHref}>Bearbeiten</Link>.
+                </p>
+              </div>
+            </details>
+          );
+        }
+
+        if (a.art === "direkt") {
+          const { gefuellt, gesamt: felder } = ausgefuellt(a, eintraege);
+          return (
+            <details key={a.key} className="karte">
+              <summary>
+                <h2>{a.titel}</h2>
+                <span className="klein leise">
+                  {gefuellt} von {felder} ausgefüllt
+                </span>
+              </summary>
+              <div className="karte-inhalt">
+                <AngabenAbschnitt knoten={a.knoten} eintraege={eintraege} fehler={fehler} onAendern={aendern} />
+              </div>
+            </details>
+          );
+        }
+
         const f = fortschritt(a.knoten, eintraege);
         return (
           <details key={a.key} className="karte" open={a.titel === startPhase}>
